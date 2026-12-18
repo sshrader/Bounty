@@ -1,5 +1,5 @@
 use anchor_lang::prelude::*;
-use anchor_spl::token::{self, CloseAccount, Mint, Token, TokenAccount, Transfer};
+use anchor_lang::system_program::{self, Transfer};
 
 // Placeholder id. Run `anchor keys sync` after the first `anchor build`
 // to replace it with your real program id.
@@ -10,12 +10,14 @@ pub const MAX_TITLE_LEN: usize = 80;
 pub const MAX_DETAILS_LEN: usize = 280;
 /// Poster has this long after the deadline to pick a winner before refunding.
 pub const REVIEW_WINDOW_SECS: i64 = 60; // TEST BUILD ONLY
+/// 0.01 SOL. Keeps every payout above the rent-exempt minimum of a brand new wallet.
+pub const MIN_REWARD_LAMPORTS: u64 = 10_000_000;
 
 #[program]
 pub mod bounty {
     use super::*;
 
-    /// Poster locks `reward` tokens in a program-owned vault.
+    /// Poster locks `reward` lamports (SOL) inside the bounty account itself.
     pub fn create_bounty(
         ctx: Context<CreateBounty>,
         id: u64,
@@ -24,7 +26,7 @@ pub mod bounty {
         title: String,
         details: String,
     ) -> Result<()> {
-        require!(reward > 0, BountyError::ZeroReward);
+        require!(reward >= MIN_REWARD_LAMPORTS, BountyError::RewardTooSmall);
         require!(title.len() <= MAX_TITLE_LEN, BountyError::TextTooLong);
         require!(details.len() <= MAX_DETAILS_LEN, BountyError::TextTooLong);
         require!(
@@ -35,22 +37,21 @@ pub mod bounty {
         let b = &mut ctx.accounts.bounty;
         b.creator = ctx.accounts.creator.key();
         b.id = id;
-        b.mint = ctx.accounts.mint.key();
         b.reward = reward;
         b.deadline = deadline;
         b.status = Status::Open;
         b.submission_count = 0;
+        b.winner = None;
         b.bump = ctx.bumps.bounty;
         b.title = title;
         b.details = details;
 
-        token::transfer(
+        system_program::transfer(
             CpiContext::new(
-                ctx.accounts.token_program.to_account_info(),
+                ctx.accounts.system_program.to_account_info(),
                 Transfer {
-                    from: ctx.accounts.creator_ata.to_account_info(),
-                    to: ctx.accounts.vault.to_account_info(),
-                    authority: ctx.accounts.creator.to_account_info(),
+                    from: ctx.accounts.creator.to_account_info(),
+                    to: ctx.accounts.bounty.to_account_info(),
                 },
             ),
             reward,
@@ -84,39 +85,16 @@ pub mod bounty {
         Ok(())
     }
 
-    /// Poster accepts a submission and the vault pays out to that hunter.
+    /// Poster accepts a submission and the reward is paid to that hunter in SOL.
     pub fn accept(ctx: Context<Accept>) -> Result<()> {
         let b = &mut ctx.accounts.bounty;
         require!(b.status == Status::Open, BountyError::NotOpen);
 
-        let creator = b.creator;
-        let id_bytes = b.id.to_le_bytes();
-        let bump = [b.bump];
-        let seeds: &[&[u8]] = &[b"bounty", creator.as_ref(), &id_bytes, &bump];
-        let signer = &[seeds];
-
-        token::transfer(
-            CpiContext::new_with_signer(
-                ctx.accounts.token_program.to_account_info(),
-                Transfer {
-                    from: ctx.accounts.vault.to_account_info(),
-                    to: ctx.accounts.hunter_ata.to_account_info(),
-                    authority: b.to_account_info(),
-                },
-                signer,
-            ),
+        move_lamports(
+            &b.to_account_info(),
+            &ctx.accounts.hunter.to_account_info(),
             b.reward,
         )?;
-        token::close_account(CpiContext::new_with_signer(
-            ctx.accounts.token_program.to_account_info(),
-            CloseAccount {
-                account: ctx.accounts.vault.to_account_info(),
-                destination: ctx.accounts.creator.to_account_info(),
-                authority: b.to_account_info(),
-            },
-            signer,
-        ))?;
-
         b.status = Status::Paid;
         b.winner = Some(ctx.accounts.submission.hunter);
         Ok(())
@@ -142,41 +120,39 @@ pub mod bounty {
         );
         return_reward(ctx)
     }
+
+    /// After a bounty is paid or cancelled, the poster can delete the record
+    /// and get the account's rent back.
+    pub fn close_bounty(_ctx: Context<CloseBounty>) -> Result<()> {
+        Ok(())
+    }
 }
 
 fn return_reward(ctx: Context<Cancel>) -> Result<()> {
     let b = &mut ctx.accounts.bounty;
     require!(b.status == Status::Open, BountyError::NotOpen);
-
-    let creator = b.creator;
-    let id_bytes = b.id.to_le_bytes();
-    let bump = [b.bump];
-    let seeds: &[&[u8]] = &[b"bounty", creator.as_ref(), &id_bytes, &bump];
-    let signer = &[seeds];
-
-    token::transfer(
-        CpiContext::new_with_signer(
-            ctx.accounts.token_program.to_account_info(),
-            Transfer {
-                from: ctx.accounts.vault.to_account_info(),
-                to: ctx.accounts.creator_ata.to_account_info(),
-                authority: b.to_account_info(),
-            },
-            signer,
-        ),
+    move_lamports(
+        &b.to_account_info(),
+        &ctx.accounts.creator.to_account_info(),
         b.reward,
     )?;
-    token::close_account(CpiContext::new_with_signer(
-        ctx.accounts.token_program.to_account_info(),
-        CloseAccount {
-            account: ctx.accounts.vault.to_account_info(),
-            destination: ctx.accounts.creator.to_account_info(),
-            authority: b.to_account_info(),
-        },
-        signer,
-    ))?;
-
     b.status = Status::Cancelled;
+    Ok(())
+}
+
+/// Moves lamports out of a program-owned account. The system program can only
+/// debit accounts it owns, so a direct balance change is used instead.
+fn move_lamports(from: &AccountInfo, to: &AccountInfo, amount: u64) -> Result<()> {
+    let new_from = from
+        .lamports()
+        .checked_sub(amount)
+        .ok_or(BountyError::MathOverflow)?;
+    let new_to = to
+        .lamports()
+        .checked_add(amount)
+        .ok_or(BountyError::MathOverflow)?;
+    **from.try_borrow_mut_lamports()? = new_from;
+    **to.try_borrow_mut_lamports()? = new_to;
     Ok(())
 }
 
@@ -185,7 +161,6 @@ fn return_reward(ctx: Context<Cancel>) -> Result<()> {
 pub struct CreateBounty<'info> {
     #[account(mut)]
     pub creator: Signer<'info>,
-    pub mint: Account<'info, Mint>,
     #[account(
         init,
         payer = creator,
@@ -194,22 +169,6 @@ pub struct CreateBounty<'info> {
         bump
     )]
     pub bounty: Account<'info, Bounty>,
-    #[account(
-        init,
-        payer = creator,
-        seeds = [b"vault", bounty.key().as_ref()],
-        bump,
-        token::mint = mint,
-        token::authority = bounty
-    )]
-    pub vault: Account<'info, TokenAccount>,
-    #[account(
-        mut,
-        token::mint = mint,
-        token::authority = creator
-    )]
-    pub creator_ata: Account<'info, TokenAccount>,
-    pub token_program: Program<'info, Token>,
     pub system_program: Program<'info, System>,
 }
 
@@ -238,18 +197,11 @@ pub struct Accept<'info> {
     pub bounty: Account<'info, Bounty>,
     #[account(
         has_one = bounty,
-        constraint = submission.hunter == hunter_ata.owner
+        constraint = submission.hunter == hunter.key()
     )]
     pub submission: Account<'info, Submission>,
-    #[account(
-        mut,
-        seeds = [b"vault", bounty.key().as_ref()],
-        bump
-    )]
-    pub vault: Account<'info, TokenAccount>,
-    #[account(mut, token::mint = bounty.mint)]
-    pub hunter_ata: Account<'info, TokenAccount>,
-    pub token_program: Program<'info, Token>,
+    #[account(mut)]
+    pub hunter: SystemAccount<'info>,
 }
 
 #[derive(Accounts)]
@@ -258,19 +210,19 @@ pub struct Cancel<'info> {
     pub creator: Signer<'info>,
     #[account(mut, has_one = creator)]
     pub bounty: Account<'info, Bounty>,
+}
+
+#[derive(Accounts)]
+pub struct CloseBounty<'info> {
+    #[account(mut)]
+    pub creator: Signer<'info>,
     #[account(
         mut,
-        seeds = [b"vault", bounty.key().as_ref()],
-        bump
+        has_one = creator,
+        close = creator,
+        constraint = bounty.status != Status::Open @ BountyError::StillOpen
     )]
-    pub vault: Account<'info, TokenAccount>,
-    #[account(
-        mut,
-        token::mint = bounty.mint,
-        token::authority = creator
-    )]
-    pub creator_ata: Account<'info, TokenAccount>,
-    pub token_program: Program<'info, Token>,
+    pub bounty: Account<'info, Bounty>,
 }
 
 #[account]
@@ -278,7 +230,6 @@ pub struct Cancel<'info> {
 pub struct Bounty {
     pub creator: Pubkey,
     pub id: u64,
-    pub mint: Pubkey,
     pub reward: u64,
     pub deadline: i64,
     pub status: Status,
@@ -311,8 +262,8 @@ pub enum Status {
 
 #[error_code]
 pub enum BountyError {
-    #[msg("Reward must be greater than zero")]
-    ZeroReward,
+    #[msg("Reward is below the 0.01 SOL minimum")]
+    RewardTooSmall,
     #[msg("URI is too long")]
     UriTooLong,
     #[msg("Title or details too long")]
@@ -329,4 +280,8 @@ pub enum BountyError {
     HasSubmissions,
     #[msg("Review window has not ended yet")]
     ReviewWindowOpen,
+    #[msg("Bounty is still open")]
+    StillOpen,
+    #[msg("Arithmetic overflow")]
+    MathOverflow,
 }

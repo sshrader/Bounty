@@ -4,7 +4,6 @@ import type { PublicKey } from "@solana/web3.js";
 export interface BountyAccount {
   creator: PublicKey;
   id: BN;
-  mint: PublicKey;
   reward: BN;
   deadline: BN;
   status: object;

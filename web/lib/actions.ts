@@ -1,13 +1,7 @@
 import { BN } from "@coral-xyz/anchor";
-import {
-  TOKEN_PROGRAM_ID,
-  createAssociatedTokenAccountIdempotentInstruction,
-  getAssociatedTokenAddressSync,
-} from "@solana/spl-token";
 import { PublicKey, SystemProgram } from "@solana/web3.js";
-import { REWARD_MINT } from "./config";
-import { bountyPda, submissionPda, vaultPda, type BountyProgram } from "./program";
-import { toRaw } from "./format";
+import { bountyPda, submissionPda, type BountyProgram } from "./program";
+import { toLamports } from "./format";
 import type { BountyAccount, Keyed, SubmissionAccount } from "./types";
 
 // The IDL is loaded as plain JSON, so account clients are untyped. Give them shapes here.
@@ -27,35 +21,25 @@ export async function fetchSubmissions(
   bounty: PublicKey
 ): Promise<Keyed<SubmissionAccount>[]> {
   // 8 byte discriminator, then the `bounty` pubkey is the first field.
-  return acc(program).submission.all([
-    { memcmp: { offset: 8, bytes: bounty.toBase58() } },
-  ]);
+  return acc(program).submission.all([{ memcmp: { offset: 8, bytes: bounty.toBase58() } }]);
 }
 
 export async function createBounty(
   program: BountyProgram,
   creator: PublicKey,
-  input: { title: string; details: string; reward: number; deadline: Date }
+  input: { title: string; details: string; rewardSol: number; deadline: Date }
 ) {
   const id = BigInt(Date.now());
   const bounty = bountyPda(creator, id);
   const sig = await program.methods
     .createBounty(
       new BN(id.toString()),
-      new BN(toRaw(input.reward).toString()),
+      new BN(toLamports(input.rewardSol).toString()),
       new BN(Math.floor(input.deadline.getTime() / 1000)),
       input.title,
       input.details
     )
-    .accountsPartial({
-      creator,
-      mint: REWARD_MINT,
-      bounty,
-      vault: vaultPda(bounty),
-      creatorAta: getAssociatedTokenAddressSync(REWARD_MINT, creator),
-      tokenProgram: TOKEN_PROGRAM_ID,
-      systemProgram: SystemProgram.programId,
-    })
+    .accountsPartial({ creator, bounty, systemProgram: SystemProgram.programId })
     .rpc();
   return { sig, bounty };
 }
@@ -84,46 +68,17 @@ export async function acceptSubmission(
   submission: PublicKey,
   hunter: PublicKey
 ) {
-  const hunterAta = getAssociatedTokenAddressSync(REWARD_MINT, hunter);
-  return program.methods
-    .accept()
-    .accountsPartial({
-      creator,
-      bounty,
-      submission,
-      vault: vaultPda(bounty),
-      hunterAta,
-      tokenProgram: TOKEN_PROGRAM_ID,
-    })
-    // Hunter may never have held this token, so create their account first.
-    .preInstructions([
-      createAssociatedTokenAccountIdempotentInstruction(creator, hunterAta, hunter, REWARD_MINT),
-    ])
-    .rpc();
+  return program.methods.accept().accountsPartial({ creator, bounty, submission, hunter }).rpc();
 }
 
 export async function cancelBounty(program: BountyProgram, creator: PublicKey, bounty: PublicKey) {
-  return program.methods
-    .cancel()
-    .accountsPartial({
-      creator,
-      bounty,
-      vault: vaultPda(bounty),
-      creatorAta: getAssociatedTokenAddressSync(REWARD_MINT, creator),
-      tokenProgram: TOKEN_PROGRAM_ID,
-    })
-    .rpc();
+  return program.methods.cancel().accountsPartial({ creator, bounty }).rpc();
 }
 
 export async function refundBounty(program: BountyProgram, creator: PublicKey, bounty: PublicKey) {
-  return program.methods
-    .refund()
-    .accountsPartial({
-      creator,
-      bounty,
-      vault: vaultPda(bounty),
-      creatorAta: getAssociatedTokenAddressSync(REWARD_MINT, creator),
-      tokenProgram: TOKEN_PROGRAM_ID,
-    })
-    .rpc();
+  return program.methods.refund().accountsPartial({ creator, bounty }).rpc();
+}
+
+export async function closeBounty(program: BountyProgram, creator: PublicKey, bounty: PublicKey) {
+  return program.methods.closeBounty().accountsPartial({ creator, bounty }).rpc();
 }

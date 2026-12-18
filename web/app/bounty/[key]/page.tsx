@@ -9,18 +9,20 @@ import { useProgram } from "@/lib/program";
 import {
   acceptSubmission,
   cancelBounty,
+  closeBounty,
   fetchBounty,
   fetchSubmissions,
   refundBounty,
   submitWork,
 } from "@/lib/actions";
-import { REWARD_SYMBOL } from "@/lib/config";
-import { REVIEW_WINDOW_SECS, short, statusOf, timeLeft, toUi } from "@/lib/format";
+import { useSolPrice } from "@/lib/price";
+import { REVIEW_WINDOW_SECS, short, statusOf, timeLeft, toSol, toUi, usd } from "@/lib/format";
 import type { BountyAccount, Keyed, SubmissionAccount } from "@/lib/types";
 
 export default function BountyPage({ params }: { params: Promise<{ key: string }> }) {
   const { key } = use(params);
   const program = useProgram();
+  const price = useSolPrice();
   const { publicKey } = useWallet();
   const [bounty, setBounty] = useState<BountyAccount | null>(null);
   const [subs, setSubs] = useState<Keyed<SubmissionAccount>[]>([]);
@@ -84,11 +86,17 @@ export default function BountyPage({ params }: { params: Promise<{ key: string }
             <div className="frame"><h3>{bounty.title}</h3></div>
             <p style={{ whiteSpace: "pre-wrap" }}>{bounty.details}</p>
             <div className="reward-label">REWARD</div>
-            <div className="reward">{toUi(bounty.reward)} {REWARD_SYMBOL}</div>
+            <div className="reward">{toUi(bounty.reward)} SOL</div>
+            {usd(toSol(bounty.reward), price) && <div className="usd">{usd(toSol(bounty.reward), price)}</div>}
             <div className="meta">
               {status === "open" ? timeLeft(bounty.deadline.toNumber()) : status === "paid" && bounty.winner ? `Paid to ${short(bounty.winner.toBase58())}` : "Closed"}
             </div>
 
+            {!open && isCreator && (
+              <button className="btn" disabled={busy} onClick={() => run(async () => { await closeBounty(program!, publicKey!, bountyKey!); window.location.href = "/"; })}>
+                Take down poster and reclaim rent
+              </button>
+            )}
             {open && isCreator && bounty.submissionCount === 0 && (
               <button className="btn" disabled={busy} onClick={() => run(() => cancelBounty(program!, publicKey!, bountyKey!))}>
                 Call off and refund

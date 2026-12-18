@@ -9,7 +9,7 @@ On-chain bounty board for Solana. A poster locks the reward in a program-owned e
 
 ## Program
 
-Rewards are any SPL token (start with USDC). Title and details are stored on-chain, so no database is needed. A bounty can only be cancelled while it has zero submissions, so a poster cannot pull the reward after work arrives.
+Rewards are paid in native SOL, held by the bounty account until the poster accepts, cancels or refunds. The site shows a dollar estimate from the Pyth price feed (display only). Title and details are stored on-chain, so no database is needed. Minimum reward is 0.01 SOL. A bounty can only be cancelled while it has zero submissions, so a poster cannot pull the reward after work arrives.
 
 **Refunds:** with no submissions the poster can cancel any time. Once there are submissions, the poster has 7 days after the deadline to accept one. After that window the poster can reclaim the reward with `refund`. This stops funds getting stuck, but a dishonest poster can still wait out the window instead of paying, which is the gap the dispute system will close.
 
@@ -28,7 +28,7 @@ anchor build              # rebuild with the real id
 anchor deploy --provider.cluster devnet
 ```
 
-Copy the printed program id into Railway as `NEXT_PUBLIC_PROGRAM_ID` and redeploy the site. You also need devnet USDC in your wallet to post bounties (faucet.circle.com). If you change the program, regenerate `web/lib/idl.json` from `target/idl/bounty.json`.
+Copy the printed program id into Railway as `NEXT_PUBLIC_PROGRAM_ID` and redeploy the site. If you change the program, regenerate `web/lib/idl.json` from `target/idl/bounty.json`. Devnet needs the sBPFv3 build described in the testing guide.
 
 ## Web (Railway)
 

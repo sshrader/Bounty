@@ -6,12 +6,13 @@ import Nav from "./nav";
 import SetupBanner from "./setup-banner";
 import { useProgram } from "@/lib/program";
 import { fetchBounties } from "@/lib/actions";
-import { REWARD_SYMBOL } from "@/lib/config";
-import { statusOf, timeLeft, toUi } from "@/lib/format";
+import { useSolPrice } from "@/lib/price";
+import { statusOf, timeLeft, toSol, toUi, usd } from "@/lib/format";
 import type { BountyAccount, Keyed } from "@/lib/types";
 
 export default function Home() {
   const program = useProgram();
+  const price = useSolPrice();
   const [items, setItems] = useState<Keyed<BountyAccount>[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -42,7 +43,7 @@ export default function Home() {
         </section>
 
         <div className="stats">
-          <div><b>{toUi(escrow)}</b><small>{REWARD_SYMBOL} IN ESCROW</small></div>
+          <div><b>{toUi(escrow)}</b><small>SOL IN ESCROW</small></div>
           <div><b>{items?.length ?? "–"}</b><small>OPEN POSTERS</small></div>
         </div>
         <div className="rule" />
@@ -59,7 +60,8 @@ export default function Home() {
               <div className="tag">{b.submissionCount} SUBMITTED</div>
               <div className="frame"><h3>{b.title}</h3></div>
               <div className="reward-label">REWARD</div>
-              <div className="reward">{toUi(b.reward)} {REWARD_SYMBOL}</div>
+              <div className="reward">{toUi(b.reward)} SOL</div>
+              {usd(toSol(b.reward), price) && <div className="usd">{usd(toSol(b.reward), price)}</div>}
               <div className="meta">{timeLeft(b.deadline.toNumber())}</div>
               <Link href={`/bounty/${publicKey.toBase58()}`} className="btn" style={{ display: "block", textAlign: "center" }}>
                 View poster

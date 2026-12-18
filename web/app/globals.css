@@ -109,3 +109,5 @@ h2.sec { font-family:"Anton", Impact, sans-serif; font-weight:400; text-transfor
 .poster { display:flex; flex-direction:column; }
 .poster .meta { margin-bottom:auto; padding-bottom:16px; }
 .poster .btn, .poster a.btn { margin-top:4px; }
+
+.poster .usd { font-family:"IBM Plex Mono", monospace; font-size:12px; opacity:.7; margin:-2px 0 6px; }

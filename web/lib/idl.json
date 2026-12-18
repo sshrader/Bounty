@@ -10,7 +10,7 @@
     {
       "name": "create_bounty",
       "docs": [
-        "Poster locks `reward` tokens in a program-owned vault."
+        "Poster locks `reward` lamports (SOL) inside the bounty account itself."
       ],
       "discriminator": [
         122,
@@ -29,22 +29,8 @@
           "signer": true
         },
         {
-          "name": "mint"
-        },
-        {
           "name": "bounty",
           "writable": true
-        },
-        {
-          "name": "vault",
-          "writable": true
-        },
-        {
-          "name": "creator_ata",
-          "writable": true
-        },
-        {
-          "name": "token_program"
         },
         {
           "name": "system_program"
@@ -116,7 +102,7 @@
     {
       "name": "accept",
       "docs": [
-        "Poster accepts a submission and the vault pays out to that hunter."
+        "Poster accepts a submission and the reward is paid to that hunter in SOL."
       ],
       "discriminator": [
         65,
@@ -142,15 +128,8 @@
           "name": "submission"
         },
         {
-          "name": "vault",
+          "name": "hunter",
           "writable": true
-        },
-        {
-          "name": "hunter_ata",
-          "writable": true
-        },
-        {
-          "name": "token_program"
         }
       ],
       "args": []
@@ -180,17 +159,6 @@
         {
           "name": "bounty",
           "writable": true
-        },
-        {
-          "name": "vault",
-          "writable": true
-        },
-        {
-          "name": "creator_ata",
-          "writable": true
-        },
-        {
-          "name": "token_program"
         }
       ],
       "args": []
@@ -220,17 +188,35 @@
         {
           "name": "bounty",
           "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "close_bounty",
+      "docs": [
+        "After a bounty is paid or cancelled, the poster can delete the record",
+        "and get the account's rent back."
+      ],
+      "discriminator": [
+        90,
+        33,
+        205,
+        110,
+        210,
+        22,
+        247,
+        49
+      ],
+      "accounts": [
+        {
+          "name": "creator",
+          "writable": true,
+          "signer": true
         },
         {
-          "name": "vault",
+          "name": "bounty",
           "writable": true
-        },
-        {
-          "name": "creator_ata",
-          "writable": true
-        },
-        {
-          "name": "token_program"
         }
       ],
       "args": []
@@ -277,10 +263,6 @@
           {
             "name": "id",
             "type": "u64"
-          },
-          {
-            "name": "mint",
-            "type": "pubkey"
           },
           {
             "name": "reward",
@@ -372,8 +354,8 @@
   "errors": [
     {
       "code": 6000,
-      "name": "ZeroReward",
-      "msg": "Reward must be greater than zero"
+      "name": "RewardTooSmall",
+      "msg": "Reward is below the 0.01 SOL minimum"
     },
     {
       "code": 6001,
@@ -414,6 +396,16 @@
       "code": 6008,
       "name": "ReviewWindowOpen",
       "msg": "Review window has not ended yet"
+    },
+    {
+      "code": 6009,
+      "name": "StillOpen",
+      "msg": "Bounty is still open"
+    },
+    {
+      "code": 6010,
+      "name": "MathOverflow",
+      "msg": "Arithmetic overflow"
     }
   ]
 }

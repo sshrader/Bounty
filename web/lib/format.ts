@@ -1,13 +1,22 @@
 import type { BN } from "@coral-xyz/anchor";
-import { REWARD_DECIMALS } from "./config";
+import { LAMPORTS_PER_SOL } from "@solana/web3.js";
 
-export function toUi(amount: BN | number): string {
-  const n = typeof amount === "number" ? amount : amount.toNumber();
-  return (n / 10 ** REWARD_DECIMALS).toLocaleString(undefined, { maximumFractionDigits: 2 });
+export function toSol(lamports: BN | number): number {
+  const n = typeof lamports === "number" ? lamports : lamports.toNumber();
+  return n / LAMPORTS_PER_SOL;
 }
 
-export function toRaw(ui: number): bigint {
-  return BigInt(Math.round(ui * 10 ** REWARD_DECIMALS));
+export function toUi(lamports: BN | number): string {
+  return toSol(lamports).toLocaleString(undefined, { maximumFractionDigits: 4 });
+}
+
+export function toLamports(sol: number): bigint {
+  return BigInt(Math.round(sol * LAMPORTS_PER_SOL));
+}
+
+export function usd(sol: number, price: number | null): string | null {
+  if (price === null) return null;
+  return `≈ $${(sol * price).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
 }
 
 export function timeLeft(deadlineSec: number): string {

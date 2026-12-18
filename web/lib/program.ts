@@ -41,9 +41,6 @@ export function bountyPda(creator: PublicKey, id: bigint) {
   )[0];
 }
 
-export const vaultPda = (bounty: PublicKey) =>
-  PublicKey.findProgramAddressSync([Buffer.from("vault"), bounty.toBuffer()], PROGRAM_ID!)[0];
-
 export const submissionPda = (bounty: PublicKey, hunter: PublicKey) =>
   PublicKey.findProgramAddressSync(
     [Buffer.from("submission"), bounty.toBuffer(), hunter.toBuffer()],
