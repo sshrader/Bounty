@@ -1,37 +1,58 @@
 "use client";
 
-import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { useWallet } from "@solana/wallet-adapter-react";
-import WalletButton from "../wallet-button";
+import Nav from "../nav";
+import SetupBanner from "../setup-banner";
+import { useProgram } from "@/lib/program";
+import { createBounty } from "@/lib/actions";
+import { REWARD_SYMBOL } from "@/lib/config";
 
 export default function NewBounty() {
   const { publicKey } = useWallet();
+  const program = useProgram();
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!program || !publicKey) return;
+    const f = new FormData(e.currentTarget);
+    setBusy(true);
+    setError(null);
+    try {
+      const deadline = new Date(`${f.get("deadline")}T23:59:59`);
+      const { bounty } = await createBounty(program, publicKey, {
+        title: String(f.get("title")),
+        details: String(f.get("details")),
+        reward: Number(f.get("reward")),
+        deadline,
+      });
+      router.push(`/bounty/${bounty.toBase58()}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+      setBusy(false);
+    }
+  }
+
   return (
     <>
-      <header>
-        <Link href="/" className="logo">★ Bounty</Link>
-        <nav>
-          <Link href="/">The Board</Link>
-          <WalletButton />
-        </nav>
-      </header>
+      <Nav />
       <main>
+        <SetupBanner />
         <div className="poster form-poster" style={{ ["--tilt" as string]: "0deg" }}>
           <div className="wanted">WANTED</div>
           <div className="tag">★ POST YOUR OWN POSTER ★</div>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              // TODO: call create_bounty via the generated Anchor client.
-              alert("Not wired to the program yet.");
-            }}
-          >
-            <label>The job<input name="title" required maxLength={80} /></label>
-            <label>Details<textarea name="desc" rows={5} required /></label>
-            <label>Reward (USDC)<input name="reward" type="number" min="1" step="1" required /></label>
-            <label>Closes on<input name="deadline" type="date" required /></label>
-            <button className="btn" disabled={!publicKey}>
-              {publicKey ? "Lock the gold and post" : "Connect wallet first"}
+          <form onSubmit={onSubmit}>
+            <label>The job (max 80 characters)<input name="title" required maxLength={80} /></label>
+            <label>Details (max 280 characters)<textarea name="details" rows={5} required maxLength={280} /></label>
+            <label>Reward ({REWARD_SYMBOL})<input name="reward" type="number" min="0.01" step="0.01" required /></label>
+            <label>Closes on<input name="deadline" type="date" required min={new Date(Date.now() + 86400000).toISOString().slice(0, 10)} /></label>
+            {error && <p style={{ color: "var(--red)", fontSize: 13, margin: 0 }}>{error}</p>}
+            <button className="btn" disabled={!publicKey || !program || busy}>
+              {busy ? "Posting…" : publicKey ? "Lock the gold and post" : "Connect wallet first"}
             </button>
           </form>
         </div>

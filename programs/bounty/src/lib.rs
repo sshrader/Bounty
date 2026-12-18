@@ -6,6 +6,8 @@ use anchor_spl::token::{self, CloseAccount, Mint, Token, TokenAccount, Transfer}
 declare_id!("BntyEscrw1111111111111111111111111111111111");
 
 pub const MAX_URI_LEN: usize = 128;
+pub const MAX_TITLE_LEN: usize = 80;
+pub const MAX_DETAILS_LEN: usize = 280;
 
 #[program]
 pub mod bounty {
@@ -17,10 +19,12 @@ pub mod bounty {
         id: u64,
         reward: u64,
         deadline: i64,
-        metadata_uri: String,
+        title: String,
+        details: String,
     ) -> Result<()> {
         require!(reward > 0, BountyError::ZeroReward);
-        require!(metadata_uri.len() <= MAX_URI_LEN, BountyError::UriTooLong);
+        require!(title.len() <= MAX_TITLE_LEN, BountyError::TextTooLong);
+        require!(details.len() <= MAX_DETAILS_LEN, BountyError::TextTooLong);
         require!(
             deadline > Clock::get()?.unix_timestamp,
             BountyError::DeadlineInPast
@@ -35,7 +39,8 @@ pub mod bounty {
         b.status = Status::Open;
         b.submission_count = 0;
         b.bump = ctx.bumps.bounty;
-        b.metadata_uri = metadata_uri;
+        b.title = title;
+        b.details = details;
 
         token::transfer(
             CpiContext::new(
@@ -260,8 +265,10 @@ pub struct Bounty {
     pub submission_count: u32,
     pub winner: Option<Pubkey>,
     pub bump: u8,
-    #[max_len(128)]
-    pub metadata_uri: String,
+    #[max_len(80)]
+    pub title: String,
+    #[max_len(280)]
+    pub details: String,
 }
 
 #[account]
@@ -288,6 +295,8 @@ pub enum BountyError {
     ZeroReward,
     #[msg("URI is too long")]
     UriTooLong,
+    #[msg("Title or details too long")]
+    TextTooLong,
     #[msg("Deadline must be in the future")]
     DeadlineInPast,
     #[msg("Bounty is not open")]

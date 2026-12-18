@@ -9,15 +9,24 @@ On-chain bounty board for Solana. A poster locks the reward in a program-owned e
 
 ## Program
 
-Rewards are any SPL token (start with USDC). A bounty can only be cancelled while it has zero submissions, so a poster cannot pull the reward after work arrives.
+Rewards are any SPL token (start with USDC). Title and details are stored on-chain, so no database is needed. A bounty can only be cancelled while it has zero submissions, so a poster cannot pull the reward after work arrives.
 
-Not built yet (planned): dispute and juror system, reputation, token staking, deadline-based refund when nobody is accepted.
+**Known gap:** if a bounty has submissions and the poster never accepts one, the reward stays locked. Add a deadline-plus-grace-period refund or a dispute path before mainnet.
+
+Not built yet (planned): dispute and juror system, reputation, token staking.
+
+## Deploy to devnet
 
 ```bash
+solana config set --url devnet
+solana airdrop 2
 anchor build
-anchor keys sync          # replaces the placeholder program id
+anchor keys sync          # replaces the placeholder id in lib.rs and Anchor.toml
+anchor build              # rebuild with the real id
 anchor deploy --provider.cluster devnet
 ```
+
+Copy the printed program id into Railway as `NEXT_PUBLIC_PROGRAM_ID` and redeploy the site. You also need devnet USDC in your wallet to post bounties (faucet.circle.com). If you change the program, regenerate `web/lib/idl.json` from `target/idl/bounty.json`.
 
 ## Web (Railway)
 

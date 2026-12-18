@@ -1,27 +1,38 @@
-import Link from "next/link";
-import WalletButton from "./wallet-button";
+"use client";
 
-// Demo data. Replace with accounts fetched from the program once it is deployed.
-const DEMO = [
-  { id: 1, title: "Fix mobile layout bug on landing page", reward: "150", due: "7 days", tag: "Frontend" },
-  { id: 2, title: "Write an Anchor test suite for an escrow program", reward: "400", due: "14 days", tag: "Rust" },
-  { id: 3, title: "Design a logo and brand sheet", reward: "250", due: "10 days", tag: "Design" },
-  { id: 4, title: "Translate our docs into Spanish", reward: "120", due: "5 days", tag: "Writing" },
-  { id: 5, title: "Find the memory leak in our indexer", reward: "600", due: "21 days", tag: "Backend" },
-  { id: 6, title: "Shoot a 60 second product video", reward: "300", due: "12 days", tag: "Video" },
-];
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import Nav from "./nav";
+import SetupBanner from "./setup-banner";
+import { useProgram } from "@/lib/program";
+import { fetchBounties } from "@/lib/actions";
+import { REWARD_SYMBOL } from "@/lib/config";
+import { statusOf, timeLeft, toUi } from "@/lib/format";
+import type { BountyAccount, Keyed } from "@/lib/types";
 
 export default function Home() {
+  const program = useProgram();
+  const [items, setItems] = useState<Keyed<BountyAccount>[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!program) return;
+    fetchBounties(program)
+      .then((all) =>
+        setItems(
+          all
+            .filter((b) => statusOf(b.account.status) === "open")
+            .sort((a, b) => b.account.reward.cmp(a.account.reward))
+        )
+      )
+      .catch((e) => setError(String(e?.message ?? e)));
+  }, [program]);
+
+  const escrow = (items ?? []).reduce((sum, b) => sum + b.account.reward.toNumber(), 0);
+
   return (
     <>
-      <header>
-        <Link href="/" className="logo">★ Bounty</Link>
-        <nav>
-          <Link href="/">The Board</Link>
-          <Link href="/new">Post a Poster</Link>
-          <WalletButton />
-        </nav>
-      </header>
+      <Nav />
       <main>
         <section className="hero">
           <div className="eyebrow">★ ★ ★ OPEN FOR HUNTERS ★ ★ ★</div>
@@ -31,25 +42,28 @@ export default function Home() {
         </section>
 
         <div className="stats">
-          <div><b>$1,820</b><small>IN ESCROW</small></div>
-          <div><b>6</b><small>OPEN POSTERS</small></div>
-          <div><b>100%</b><small>ESCROW-BACKED</small></div>
+          <div><b>{toUi(escrow)}</b><small>{REWARD_SYMBOL} IN ESCROW</small></div>
+          <div><b>{items?.length ?? "–"}</b><small>OPEN POSTERS</small></div>
         </div>
         <div className="rule" />
-        <div className="note">Demo posters. Live bounties appear here once the program is deployed.</div>
+        <SetupBanner />
+        {error && <div className="note">Could not load bounties: {error}</div>}
+        {items && items.length === 0 && (
+          <div className="note">No open posters yet. Be the first to post one.</div>
+        )}
 
         <div className="grid">
-          {DEMO.map((b) => (
-            <article className="poster" key={b.id}>
+          {(items ?? []).map(({ publicKey, account: b }) => (
+            <article className="poster" key={publicKey.toBase58()}>
               <div className="wanted">WANTED</div>
-              <div className="tag">★ {b.tag.toUpperCase()} ★</div>
-              <div className="frame">
-                <h3>{b.title}</h3>
-              </div>
+              <div className="tag">★ {b.submissionCount} SUBMITTED ★</div>
+              <div className="frame"><h3>{b.title}</h3></div>
               <div className="reward-label">REWARD</div>
-              <div className="reward">${b.reward} USDC</div>
-              <div className="meta">Closes in {b.due}</div>
-              <button className="btn">Hunt this bounty</button>
+              <div className="reward">{toUi(b.reward)} {REWARD_SYMBOL}</div>
+              <div className="meta">{timeLeft(b.deadline.toNumber())}</div>
+              <Link href={`/bounty/${publicKey.toBase58()}`} className="btn" style={{ display: "block", textAlign: "center" }}>
+                View poster
+              </Link>
             </article>
           ))}
         </div>
