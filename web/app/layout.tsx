@@ -4,13 +4,18 @@ import "./globals.css";
 import Providers from "./providers";
 
 export const metadata: Metadata = {
-  title: "Bounty | On-chain bounties on Solana",
+  title: "Bounty | Wanted: skilled hunters",
   description: "Post a task, lock the reward in escrow, pay the hunter instantly.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        <link href="https://fonts.googleapis.com/css2?family=Rye&family=Special+Elite&display=swap" rel="stylesheet" />
+      </head>
       <body>
         <Providers>{children}</Providers>
       </body>

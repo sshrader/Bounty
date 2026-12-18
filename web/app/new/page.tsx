@@ -9,27 +9,32 @@ export default function NewBounty() {
   return (
     <>
       <header>
-        <Link href="/" className="logo">Bounty</Link>
-        <nav><WalletButton /></nav>
+        <Link href="/" className="logo">★ Bounty</Link>
+        <nav>
+          <Link href="/">The Board</Link>
+          <WalletButton />
+        </nav>
       </header>
       <main>
-        <h1>Post a bounty</h1>
-        <p className="sub">The reward is moved into escrow when you submit.</p>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            // TODO: call create_bounty via the generated Anchor client.
-            alert("Not wired to the program yet.");
-          }}
-        >
-          <label>Title<input name="title" required maxLength={80} /></label>
-          <label>Description<textarea name="desc" rows={5} required /></label>
-          <label>Reward (USDC)<input name="reward" type="number" min="1" step="1" required /></label>
-          <label>Deadline<input name="deadline" type="date" required /></label>
-          <button className="btn" disabled={!publicKey}>
-            {publicKey ? "Lock reward and post" : "Connect wallet first"}
-          </button>
-        </form>
+        <div className="poster form-poster" style={{ ["--tilt" as string]: "0deg" }}>
+          <div className="wanted">WANTED</div>
+          <div className="tag">★ POST YOUR OWN POSTER ★</div>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              // TODO: call create_bounty via the generated Anchor client.
+              alert("Not wired to the program yet.");
+            }}
+          >
+            <label>The job<input name="title" required maxLength={80} /></label>
+            <label>Details<textarea name="desc" rows={5} required /></label>
+            <label>Reward (USDC)<input name="reward" type="number" min="1" step="1" required /></label>
+            <label>Closes on<input name="deadline" type="date" required /></label>
+            <button className="btn" disabled={!publicKey}>
+              {publicKey ? "Lock the gold and post" : "Connect wallet first"}
+            </button>
+          </form>
+        </div>
       </main>
     </>
   );
