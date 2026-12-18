@@ -8,6 +8,8 @@ declare_id!("BntyEscrw1111111111111111111111111111111111");
 pub const MAX_URI_LEN: usize = 128;
 pub const MAX_TITLE_LEN: usize = 80;
 pub const MAX_DETAILS_LEN: usize = 280;
+/// Poster has this long after the deadline to pick a winner before refunding.
+pub const REVIEW_WINDOW_SECS: i64 = 7 * 24 * 60 * 60;
 
 #[program]
 pub mod bounty {
@@ -123,41 +125,59 @@ pub mod bounty {
     /// Poster takes the reward back. To stop posters from rejecting finished
     /// work, this only works if nobody has submitted yet.
     pub fn cancel(ctx: Context<Cancel>) -> Result<()> {
-        let b = &mut ctx.accounts.bounty;
-        require!(b.status == Status::Open, BountyError::NotOpen);
-        require!(b.submission_count == 0, BountyError::HasSubmissions);
+        require!(
+            ctx.accounts.bounty.submission_count == 0,
+            BountyError::HasSubmissions
+        );
+        return_reward(ctx)
+    }
 
-        let creator = b.creator;
-        let id_bytes = b.id.to_le_bytes();
-        let bump = [b.bump];
-        let seeds: &[&[u8]] = &[b"bounty", creator.as_ref(), &id_bytes, &bump];
-        let signer = &[seeds];
+    /// Poster reclaims the reward once the deadline plus the review window has
+    /// passed without a winner being picked. Gives hunters time to be paid first.
+    pub fn refund(ctx: Context<Cancel>) -> Result<()> {
+        let b = &ctx.accounts.bounty;
+        require!(
+            Clock::get()?.unix_timestamp > b.deadline.saturating_add(REVIEW_WINDOW_SECS),
+            BountyError::ReviewWindowOpen
+        );
+        return_reward(ctx)
+    }
+}
 
-        token::transfer(
-            CpiContext::new_with_signer(
-                ctx.accounts.token_program.to_account_info(),
-                Transfer {
-                    from: ctx.accounts.vault.to_account_info(),
-                    to: ctx.accounts.creator_ata.to_account_info(),
-                    authority: b.to_account_info(),
-                },
-                signer,
-            ),
-            b.reward,
-        )?;
-        token::close_account(CpiContext::new_with_signer(
+fn return_reward(ctx: Context<Cancel>) -> Result<()> {
+    let b = &mut ctx.accounts.bounty;
+    require!(b.status == Status::Open, BountyError::NotOpen);
+
+    let creator = b.creator;
+    let id_bytes = b.id.to_le_bytes();
+    let bump = [b.bump];
+    let seeds: &[&[u8]] = &[b"bounty", creator.as_ref(), &id_bytes, &bump];
+    let signer = &[seeds];
+
+    token::transfer(
+        CpiContext::new_with_signer(
             ctx.accounts.token_program.to_account_info(),
-            CloseAccount {
-                account: ctx.accounts.vault.to_account_info(),
-                destination: ctx.accounts.creator.to_account_info(),
+            Transfer {
+                from: ctx.accounts.vault.to_account_info(),
+                to: ctx.accounts.creator_ata.to_account_info(),
                 authority: b.to_account_info(),
             },
             signer,
-        ))?;
+        ),
+        b.reward,
+    )?;
+    token::close_account(CpiContext::new_with_signer(
+        ctx.accounts.token_program.to_account_info(),
+        CloseAccount {
+            account: ctx.accounts.vault.to_account_info(),
+            destination: ctx.accounts.creator.to_account_info(),
+            authority: b.to_account_info(),
+        },
+        signer,
+    ))?;
 
-        b.status = Status::Cancelled;
-        Ok(())
-    }
+    b.status = Status::Cancelled;
+    Ok(())
 }
 
 #[derive(Accounts)]
@@ -307,4 +327,6 @@ pub enum BountyError {
     CreatorCannotSubmit,
     #[msg("Bounty already has submissions")]
     HasSubmissions,
+    #[msg("Review window has not ended yet")]
+    ReviewWindowOpen,
 }

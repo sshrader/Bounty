@@ -114,3 +114,16 @@ export async function cancelBounty(program: BountyProgram, creator: PublicKey, b
     })
     .rpc();
 }
+
+export async function refundBounty(program: BountyProgram, creator: PublicKey, bounty: PublicKey) {
+  return program.methods
+    .refund()
+    .accountsPartial({
+      creator,
+      bounty,
+      vault: vaultPda(bounty),
+      creatorAta: getAssociatedTokenAddressSync(REWARD_MINT, creator),
+      tokenProgram: TOKEN_PROGRAM_ID,
+    })
+    .rpc();
+}

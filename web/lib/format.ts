@@ -24,3 +24,6 @@ export const short = (s: string) => `${s.slice(0, 4)}…${s.slice(-4)}`;
 // Anchor enums arrive as { open: {} } style objects.
 export const statusOf = (status: object): "open" | "paid" | "cancelled" =>
   Object.keys(status)[0] as "open" | "paid" | "cancelled";
+
+// Must match REVIEW_WINDOW_SECS in the program.
+export const REVIEW_WINDOW_SECS = 7 * 24 * 60 * 60;

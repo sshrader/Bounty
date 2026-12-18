@@ -194,6 +194,46 @@
         }
       ],
       "args": []
+    },
+    {
+      "name": "refund",
+      "docs": [
+        "Poster reclaims the reward once the deadline plus the review window has",
+        "passed without a winner being picked. Gives hunters time to be paid first."
+      ],
+      "discriminator": [
+        2,
+        96,
+        183,
+        251,
+        63,
+        208,
+        46,
+        46
+      ],
+      "accounts": [
+        {
+          "name": "creator",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "bounty",
+          "writable": true
+        },
+        {
+          "name": "vault",
+          "writable": true
+        },
+        {
+          "name": "creator_ata",
+          "writable": true
+        },
+        {
+          "name": "token_program"
+        }
+      ],
+      "args": []
     }
   ],
   "accounts": [
@@ -369,6 +409,11 @@
       "code": 6007,
       "name": "HasSubmissions",
       "msg": "Bounty already has submissions"
+    },
+    {
+      "code": 6008,
+      "name": "ReviewWindowOpen",
+      "msg": "Review window has not ended yet"
     }
   ]
 }

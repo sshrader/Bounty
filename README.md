@@ -11,7 +11,7 @@ On-chain bounty board for Solana. A poster locks the reward in a program-owned e
 
 Rewards are any SPL token (start with USDC). Title and details are stored on-chain, so no database is needed. A bounty can only be cancelled while it has zero submissions, so a poster cannot pull the reward after work arrives.
 
-**Known gap:** if a bounty has submissions and the poster never accepts one, the reward stays locked. Add a deadline-plus-grace-period refund or a dispute path before mainnet.
+**Refunds:** with no submissions the poster can cancel any time. Once there are submissions, the poster has 7 days after the deadline to accept one. After that window the poster can reclaim the reward with `refund`. This stops funds getting stuck, but a dishonest poster can still wait out the window instead of paying, which is the gap the dispute system will close.
 
 Not built yet (planned): dispute and juror system, reputation, token staking.
 

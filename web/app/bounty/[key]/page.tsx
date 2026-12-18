@@ -11,10 +11,11 @@ import {
   cancelBounty,
   fetchBounty,
   fetchSubmissions,
+  refundBounty,
   submitWork,
 } from "@/lib/actions";
 import { REWARD_SYMBOL } from "@/lib/config";
-import { short, statusOf, timeLeft, toUi } from "@/lib/format";
+import { REVIEW_WINDOW_SECS, short, statusOf, timeLeft, toUi } from "@/lib/format";
 import type { BountyAccount, Keyed, SubmissionAccount } from "@/lib/types";
 
 export default function BountyPage({ params }: { params: Promise<{ key: string }> }) {
@@ -66,6 +67,8 @@ export default function BountyPage({ params }: { params: Promise<{ key: string }
   const open = status === "open";
   const alreadySubmitted = !!(publicKey && subs.some((s) => s.account.hunter.equals(publicKey)));
   const expired = !!bounty && bounty.deadline.toNumber() < Date.now() / 1000;
+  const refundAt = bounty ? bounty.deadline.toNumber() + REVIEW_WINDOW_SECS : 0;
+  const canRefund = Date.now() / 1000 > refundAt;
 
   return (
     <>
@@ -90,6 +93,18 @@ export default function BountyPage({ params }: { params: Promise<{ key: string }
               <button className="btn" disabled={busy} onClick={() => run(() => cancelBounty(program!, publicKey!, bountyKey!))}>
                 Call off and refund
               </button>
+            )}
+
+            {open && isCreator && bounty.submissionCount > 0 && (
+              canRefund ? (
+                <button className="btn" disabled={busy} onClick={() => run(() => refundBounty(program!, publicKey!, bountyKey!))}>
+                  Reclaim reward
+                </button>
+              ) : (
+                <p>
+                  Pick a winner by {new Date(refundAt * 1000).toLocaleDateString()}. After that you can reclaim the reward.
+                </p>
+              )
             )}
 
             {open && !isCreator && !expired && !alreadySubmitted && (
