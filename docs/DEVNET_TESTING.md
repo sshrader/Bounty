@@ -9,18 +9,33 @@ Goal: deploy the program to devnet, point the Railway site at it, and walk throu
 - Devnet SOL in both (faucet.solana.com)
 - Devnet USDC in the Poster wallet (faucet.circle.com, choose Solana Devnet)
 
-## 1. Deploy the program with Solana Playground (no installs)
+## 1. Build and deploy the program (sBPFv3)
 
-1. Open https://beta.solpg.io and create a new **Anchor (Rust)** project.
-2. Replace the contents of `src/lib.rs` with `playground/lib.rs` from this repo. It is the real program with a **60 second** review window so refunds can be tested quickly.
-3. Open the wallet at the bottom left, create or import a Playground wallet, and run `solana airdrop 2` in its terminal (repeat once or twice, or use faucet.solana.com). Deploying needs about 3 SOL.
-4. Open **Build & Deploy**, click **Build**. If it complains about `declare_id!`, copy the program id shown there into `declare_id!("...")` and build again.
-5. Make sure the cluster is **devnet** and click **Deploy**.
-6. Copy the **program id**.
+Devnet only accepts programs built in the newer **sBPFv3** format. Solana Playground still builds the old format and fails with `Detected sbpf_version required by the executable which are not enabled`, so use a real toolchain. The easiest way without installing anything locally is **GitHub Codespaces** (open this repo, then Code > Codespaces > Create).
 
-If Playground rejects the build because of its Anchor version, use GitHub Codespaces instead: open this repo in a Codespace, install Rust, Solana CLI and Anchor 0.30.1, then run `anchor build`, `anchor keys sync`, `anchor build`, `anchor deploy --provider.cluster devnet`. For that path use `programs/bounty/src/lib.rs` and change `REVIEW_WINDOW_SECS` to `60` yourself.
+In the Codespace terminal:
 
-The website uses the IDL checked in at `web/lib/idl.json`, so you do not need to export an IDL from Playground.
+```bash
+# one-time tool setup (takes a few minutes)
+curl -sSfL https://release.anza.xyz/v4.3.0/install | sh
+export PATH="$HOME/.local/share/solana/install/active_release/bin:$PATH"
+cargo install cargo-build-sbf --force --locked
+cargo install --git https://github.com/coral-xyz/anchor --tag v0.30.1 anchor-cli --locked   # or: avm install 0.30.1
+
+# test build with the 60 second review window
+./scripts/make-playground.sh && cp playground/lib.rs programs/bounty/src/lib.rs
+
+solana-keygen new --outfile ~/.config/solana/id.json   # deploy wallet
+solana config set --url devnet
+solana airdrop 2   # repeat, or use faucet.solana.com. Deploying needs about 3 SOL.
+
+anchor keys sync
+cargo build-sbf --arch v3 --manifest-path programs/bounty/Cargo.toml
+readelf -h target/deploy/bounty.so | grep Flags     # should end in 0x3
+solana program deploy target/deploy/bounty.so --program-id target/deploy/bounty-keypair.json
+```
+
+Copy the program id it prints. Do **not** commit the `cp` over `programs/bounty/src/lib.rs`; run `git checkout programs/bounty/src/lib.rs` afterwards.
 
 ## 2. Configure Railway
 
