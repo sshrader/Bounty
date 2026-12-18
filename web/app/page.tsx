@@ -35,7 +35,7 @@ export default function Home() {
       <Nav />
       <main>
         <section className="hero">
-          <div className="eyebrow">★ ★ ★ OPEN FOR HUNTERS ★ ★ ★</div>
+          <div className="eyebrow">OPEN FOR HUNTERS</div>
           <h1>Wanted: <span>Skilled Hunters</span></h1>
           <p>Every reward is locked in on-chain escrow before the poster goes up. Deliver the goods, collect the gold. No ghosting, no chasing payment.</p>
           <Link href="/new" className="btn gold">Post a bounty</Link>
@@ -56,7 +56,7 @@ export default function Home() {
           {(items ?? []).map(({ publicKey, account: b }) => (
             <article className="poster" key={publicKey.toBase58()}>
               <div className="wanted">WANTED</div>
-              <div className="tag">★ {b.submissionCount} SUBMITTED ★</div>
+              <div className="tag">{b.submissionCount} SUBMITTED</div>
               <div className="frame"><h3>{b.title}</h3></div>
               <div className="reward-label">REWARD</div>
               <div className="reward">{toUi(b.reward)} {REWARD_SYMBOL}</div>

@@ -51,7 +51,7 @@ export default function NewBounty() {
         <SetupBanner />
         <div className="poster form-poster" style={{ ["--tilt" as string]: "0deg" }}>
           <div className="wanted">WANTED</div>
-          <div className="tag">★ POST YOUR OWN POSTER ★</div>
+          <div className="tag">POST YOUR OWN POSTER</div>
           <form onSubmit={onSubmit}>
             <label>The job (max 80 characters)<input name="title" required maxLength={80} /></label>
             <label>Details (max 280 characters)<textarea name="details" rows={5} required maxLength={280} /></label>
