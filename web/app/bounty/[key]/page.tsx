@@ -102,7 +102,7 @@ export default function BountyPage({ params }: { params: Promise<{ key: string }
                 </button>
               ) : (
                 <p>
-                  Pick a winner by {new Date(refundAt * 1000).toLocaleDateString()}. After that you can reclaim the reward.
+                  Pick a winner by {new Date(refundAt * 1000).toLocaleString()}. After that you can reclaim the reward.
                 </p>
               )
             )}

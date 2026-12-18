@@ -9,6 +9,13 @@ import { useProgram } from "@/lib/program";
 import { createBounty } from "@/lib/actions";
 import { REWARD_SYMBOL } from "@/lib/config";
 
+// datetime-local wants local time as YYYY-MM-DDTHH:mm. Require at least 5 minutes ahead.
+function minDeadline() {
+  const d = new Date(Date.now() + 5 * 60 * 1000);
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0, 16);
+}
+
 export default function NewBounty() {
   const { publicKey } = useWallet();
   const program = useProgram();
@@ -23,7 +30,7 @@ export default function NewBounty() {
     setBusy(true);
     setError(null);
     try {
-      const deadline = new Date(`${f.get("deadline")}T23:59:59`);
+      const deadline = new Date(String(f.get("deadline")));
       const { bounty } = await createBounty(program, publicKey, {
         title: String(f.get("title")),
         details: String(f.get("details")),
@@ -49,7 +56,7 @@ export default function NewBounty() {
             <label>The job (max 80 characters)<input name="title" required maxLength={80} /></label>
             <label>Details (max 280 characters)<textarea name="details" rows={5} required maxLength={280} /></label>
             <label>Reward ({REWARD_SYMBOL})<input name="reward" type="number" min="0.01" step="0.01" required /></label>
-            <label>Closes on<input name="deadline" type="date" required min={new Date(Date.now() + 86400000).toISOString().slice(0, 10)} /></label>
+            <label>Closes at<input name="deadline" type="datetime-local" required min={minDeadline()} /></label>
             {error && <p style={{ color: "var(--red)", fontSize: 13, margin: 0 }}>{error}</p>}
             <button className="btn" disabled={!publicKey || !program || busy}>
               {busy ? "Posting…" : publicKey ? "Lock the gold and post" : "Connect wallet first"}

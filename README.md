@@ -17,6 +17,8 @@ Not built yet (planned): dispute and juror system, reputation, token staking.
 
 ## Deploy to devnet
 
+For the step-by-step test plan (Solana Playground, Railway variables, two-wallet checklist) see [docs/DEVNET_TESTING.md](docs/DEVNET_TESTING.md). The CLI route is below.
+
 ```bash
 solana config set --url devnet
 solana airdrop 2
