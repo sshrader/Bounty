@@ -60,6 +60,7 @@ export default function Panel() {
   const [form, setForm] = useState({ name: "", symbol: "", description: "", website: "", twitter: "", telegram: "", buy: "0" });
   const [file, setFile] = useState<File | null>(null);
   const [confirm, setConfirm] = useState("");
+  const [after, setAfter] = useState<"" | "gmgn" | "padre">("");
   const [steps, setSteps] = useState<StepRow[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -94,6 +95,12 @@ export default function Panel() {
     setError(null);
     setSteps([]);
     setLaunched(null);
+    // Open the tab now, while the click still counts for the pop-up blocker. It is pointed at the coin once it exists.
+    let tab: Window | null = null;
+    if (after) {
+      tab = window.open("about:blank", "_blank");
+      try { if (tab) tab.document.body.innerText = "Waiting for your coin to launch…"; } catch {}
+    }
     const step = (label: string) => {
       setSteps((s) => [...s, { label, state: "run" }]);
       return (state: StepRow["state"], detail?: string, href?: string) =>
@@ -123,6 +130,15 @@ export default function Panel() {
         step
       );
       setLaunched(res);
+      if (tab && !tab.closed) {
+        const url = !mainnet
+          ? `https://explorer.solana.com/address/${res.mint}?cluster=devnet`
+          : after === "padre"
+            ? `https://trade.padre.gg/trade/solana/${res.mint}`
+            : `https://gmgn.ai/sol/token/${res.mint}`;
+        tab.location.href = url;
+        tab = null;
+      }
       const rec = step("Record on the site");
       try {
         await post("/api/admin/founder", { mint: res.mint, signature: res.signature, name: form.name.trim(), symbol: form.symbol.trim() });
@@ -135,6 +151,7 @@ export default function Panel() {
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     }
+    if (tab && !tab.closed) tab.close();
     setBusy(false);
   }
 
@@ -209,6 +226,15 @@ export default function Panel() {
             Your first buy in SOL (0 for none)
             <input type="number" min="0" step="0.01" value={form.buy} onChange={set("buy")} />
             <small>{buy > 0 ? "Created and bought in one transaction so nobody can buy before you. The first time, your wallet also sets up a lookup table (a few extra approvals, about 0.01 SOL)." : "No first buy. Anyone can buy right after the coin is created."}</small>
+          </label>
+          <label>
+            After launch
+            <select value={after} onChange={(e) => setAfter(e.target.value as "" | "gmgn" | "padre")}>
+              <option value="">Stay on this page</option>
+              <option value="gmgn">Open this coin on GMGN</option>
+              <option value="padre">Open this coin on Padre</option>
+            </select>
+            <small>Opens a new tab once the coin exists. Allow pop-ups for this site.{mainnet === false ? " On devnet, trading sites do not list the coin, so the tab opens Solana Explorer instead." : ""}</small>
           </label>
           {mainnet && (
             <label>

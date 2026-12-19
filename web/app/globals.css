@@ -118,8 +118,8 @@ h2.sec { font-family:"Anton", Impact, sans-serif; font-weight:400; text-transfor
 .panel h2 { font-family:"Anton", Impact, sans-serif; font-weight:400; text-transform:uppercase; letter-spacing:.03em; font-size:26px; margin:0 0 14px; }
 .panel label { display:grid; gap:6px; font-family:"IBM Plex Mono", monospace; font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
 .panel label small { text-transform:none; letter-spacing:0; font-family:"Inter", sans-serif; font-size:12px; }
-.panel input, .panel textarea { background:var(--bg); border:1px solid var(--line); color:var(--text); padding:11px 12px; font:inherit; font-family:"Inter", sans-serif; font-size:15px; letter-spacing:0; text-transform:none; border-radius:2px; width:100%; }
-.panel input:focus, .panel textarea:focus { outline:2px solid rgba(255,61,46,.5); outline-offset:1px; }
+.panel input, .panel textarea, .panel select { background:var(--bg); border:1px solid var(--line); color:var(--text); padding:11px 12px; font:inherit; font-family:"Inter", sans-serif; font-size:15px; letter-spacing:0; text-transform:none; border-radius:2px; width:100%; }
+.panel input:focus, .panel textarea:focus, .panel select:focus { outline:2px solid rgba(255,61,46,.5); outline-offset:1px; }
 .btn.red { background:var(--red); border-color:var(--red); color:#fff; }
 .btn.red:hover { background:#ff5a4d; border-color:#ff5a4d; }
 .btn.ghost { background:transparent; color:var(--text); border-color:var(--line); width:auto; padding:10px 16px; }
