@@ -11,11 +11,13 @@ import { useSolPrice } from "@/lib/price";
 import { short, statusOf, timeLeft, toSol, toUi, usd } from "@/lib/format";
 import type { BountyAccount, Keyed } from "@/lib/types";
 
+interface PaidRow { key: string; title: string; reward: string; winner: string; submissions: number }
+
 export default function Home() {
   const program = useProgram();
   const price = useSolPrice();
   const [items, setItems] = useState<Keyed<BountyAccount>[] | null>(null);
-  const [paid, setPaid] = useState<Keyed<BountyAccount>[]>([]);
+  const [paid, setPaid] = useState<(PaidRow & { live: boolean })[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -27,15 +29,15 @@ export default function Home() {
             .filter((b) => statusOf(b.account.status) === "open")
             .sort((a, b) => b.account.reward.cmp(a.account.reward))
         );
-        fetch("/api/hidden", { cache: "no-store" })
-          .then((r) => (r.ok ? r.json() : { hidden: [] }))
-          .catch(() => ({ hidden: [] }))
-          .then(({ hidden }: { hidden: string[] }) => {
-            const gone = new Set(hidden);
+        fetch("/api/paid", { cache: "no-store" })
+          .then((r) => (r.ok ? r.json() : { paid: [] }))
+          .catch(() => ({ paid: [] }))
+          .then(({ paid: rows }: { paid: PaidRow[] }) => {
+            const live = new Set(all.filter((b) => statusOf(b.account.status) === "paid").map((b) => b.publicKey.toBase58()));
             setPaid(
-              all
-                .filter((b) => statusOf(b.account.status) === "paid" && !gone.has(b.publicKey.toBase58()))
-                .sort((a, b) => b.account.reward.cmp(a.account.reward))
+              rows
+                .map((r) => ({ ...r, live: live.has(r.key) }))
+                .sort((a, b) => Number(BigInt(b.reward) - BigInt(a.reward)))
             );
           });
       })
@@ -58,7 +60,7 @@ export default function Home() {
         <div className="stats">
           <div><b>{toUi(escrow)}</b><small>SOL IN ESCROW</small></div>
           <div><b>{items?.length ?? "–"}</b><small>OPEN JOBS</small></div>
-          <div><b>{toUi(paid.reduce((n, b) => n + b.account.reward.toNumber(), 0))}</b><small>SOL PAID OUT</small></div>
+          <div><b>{toUi(paid.reduce((n, b) => n + Number(b.reward), 0))}</b><small>SOL PAID OUT</small></div>
         </div>
         <div className="rule" />
         <FounderBadge />
@@ -89,19 +91,21 @@ export default function Home() {
           <>
             <h2 className="sec">Paid jobs</h2>
             <div className="grid">
-              {paid.map(({ publicKey, account: b }) => (
-                <article className="poster done" key={publicKey.toBase58()}>
+              {paid.map((p) => (
+                <article className="poster done" key={p.key}>
                   <div className="stamp">PAID</div>
                   <div className="wanted">GET PAID</div>
-                  <div className="tag">{b.submissionCount} SUBMITTED</div>
-                  <div className="frame"><h3>{b.title}</h3></div>
+                  <div className="tag">{p.submissions} SUBMITTED</div>
+                  <div className="frame"><h3>{p.title}</h3></div>
                   <div className="reward-label">PAID</div>
-                  <div className="reward">{toUi(b.reward)} SOL</div>
-                  {usd(toSol(b.reward), price) && <div className="usd">{usd(toSol(b.reward), price)}</div>}
-                  <div className="meta">{b.winner ? `Paid to ${short(b.winner.toBase58())}` : "Paid"}</div>
-                  <Link href={`/bounty/${publicKey.toBase58()}`} className="btn" style={{ display: "block", textAlign: "center" }}>
-                    View job
-                  </Link>
+                  <div className="reward">{toUi(Number(p.reward))} SOL</div>
+                  {usd(toSol(Number(p.reward)), price) && <div className="usd">{usd(toSol(Number(p.reward)), price)}</div>}
+                  <div className="meta">{p.winner ? `Paid to ${short(p.winner)}` : "Paid"}</div>
+                  {p.live && (
+                    <Link href={`/bounty/${p.key}`} className="btn" style={{ display: "block", textAlign: "center" }}>
+                      View job
+                    </Link>
+                  )}
                 </article>
               ))}
             </div>

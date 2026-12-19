@@ -8,6 +8,7 @@ export const PERSISTENT = !!process.env.DATA_DIR?.trim() || fs.existsSync("/data
 export const META_DIR = path.join(DATA_DIR, "meta");
 export const IMG_DIR = path.join(DATA_DIR, "images");
 export const FOUNDER_FILE = path.join(DATA_DIR, "founder.json");
+export const ARCHIVE_FILE = path.join(DATA_DIR, "paid-archive.json");
 export const HIDDEN_FILE = path.join(DATA_DIR, "hidden.json");
 
 export function ensureDirs() {

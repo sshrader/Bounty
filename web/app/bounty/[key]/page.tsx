@@ -94,8 +94,8 @@ export default function BountyPage({ params }: { params: Promise<{ key: string }
             </div>
 
             {!open && isCreator && (
-              <button className="btn" disabled={busy} onClick={() => run(async () => { await closeBounty(program!, publicKey!, bountyKey!); window.location.href = "/"; })}>
-                Take down job and reclaim rent (removes it from the board)
+              <button className="btn" disabled={busy} onClick={() => run(async () => { await fetch("/api/paid", { cache: "no-store" }).catch(() => null); await closeBounty(program!, publicKey!, bountyKey!); window.location.href = "/"; })}>
+                Take down job and reclaim rent
               </button>
             )}
             {open && isCreator && bounty.submissionCount === 0 && (

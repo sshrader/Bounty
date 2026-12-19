@@ -3,9 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useConnection, useWallet } from "@solana/wallet-adapter-react";
-import { useProgram } from "@/lib/program";
-import { fetchBounties } from "@/lib/actions";
-import { short, statusOf, toUi } from "@/lib/format";
+import { short, toUi } from "@/lib/format";
 
 const MAINNET_GENESIS = "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d";
 
@@ -69,7 +67,6 @@ export default function Panel() {
   const [error, setError] = useState<string | null>(null);
   const [launched, setLaunched] = useState<{ mint: string; signature: string } | null>(null);
   const [attach, setAttach] = useState({ mint: "", signature: "" });
-  const program = useProgram();
   const [paidJobs, setPaidJobs] = useState<{ key: string; title: string; reward: number; winner: string }[] | null>(null);
   const [hidden, setHidden] = useState<string[]>([]);
 
@@ -90,20 +87,15 @@ export default function Panel() {
   const explorer = (sig: string) => `https://explorer.solana.com/tx/${sig}${mainnet ? "" : "?cluster=devnet"}`;
 
   const loadPaid = useCallback(async () => {
-    if (!program) return;
     try {
-      const all = await fetchBounties(program);
-      setPaidJobs(
-        all
-          .filter((b) => statusOf(b.account.status) === "paid")
-          .map((b) => ({ key: b.publicKey.toBase58(), title: b.account.title, reward: b.account.reward.toNumber(), winner: b.account.winner?.toBase58() ?? "" }))
-      );
-      const r = await fetch("/api/hidden", { cache: "no-store" });
-      if (r.ok) setHidden((await r.json()).hidden ?? []);
+      const r = await fetch("/api/paid?all=1", { cache: "no-store" });
+      const rows: { key: string; title: string; reward: string; winner: string; hidden: boolean }[] = r.ok ? (await r.json()).paid : [];
+      setPaidJobs(rows.map((x) => ({ key: x.key, title: x.title, reward: Number(x.reward), winner: x.winner })));
+      setHidden(rows.filter((x) => x.hidden).map((x) => x.key));
     } catch {
       setPaidJobs([]);
     }
-  }, [program]);
+  }, []);
   useEffect(() => { loadPaid(); }, [loadPaid]);
 
   async function toggleHide(key: string, hide: boolean) {
@@ -310,7 +302,7 @@ export default function Panel() {
       {paidJobs && paidJobs.length > 0 && (
         <section className="panel">
           <h2>Paid jobs on the board</h2>
-          <p style={{ color: "var(--muted)", marginTop: 0 }}>Hide a paid job from the board, or show it again. It only affects this site. The job itself stays on the chain.</p>
+          <p style={{ color: "var(--muted)", marginTop: 0 }}>Hide a paid job from the board, or show it again. Paid jobs stay on the board even if the poster takes the job down, until you hide them here. Hiding only affects this site.</p>
           <div className="stack">
             {paidJobs.map((j) => {
               const isHidden = hidden.includes(j.key);
