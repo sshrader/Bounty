@@ -27,11 +27,17 @@ export default function Home() {
             .filter((b) => statusOf(b.account.status) === "open")
             .sort((a, b) => b.account.reward.cmp(a.account.reward))
         );
-        setPaid(
-          all
-            .filter((b) => statusOf(b.account.status) === "paid")
-            .sort((a, b) => b.account.reward.cmp(a.account.reward))
-        );
+        fetch("/api/hidden", { cache: "no-store" })
+          .then((r) => (r.ok ? r.json() : { hidden: [] }))
+          .catch(() => ({ hidden: [] }))
+          .then(({ hidden }: { hidden: string[] }) => {
+            const gone = new Set(hidden);
+            setPaid(
+              all
+                .filter((b) => statusOf(b.account.status) === "paid" && !gone.has(b.publicKey.toBase58()))
+                .sort((a, b) => b.account.reward.cmp(a.account.reward))
+            );
+          });
       })
       .catch((e) => setError(String(e?.message ?? e)));
   }, [program]);

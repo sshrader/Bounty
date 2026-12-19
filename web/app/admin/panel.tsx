@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useConnection, useWallet } from "@solana/wallet-adapter-react";
+import { useProgram } from "@/lib/program";
+import { fetchBounties } from "@/lib/actions";
+import { short, statusOf, toUi } from "@/lib/format";
 
 const MAINNET_GENESIS = "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d";
 
@@ -66,6 +69,9 @@ export default function Panel() {
   const [error, setError] = useState<string | null>(null);
   const [launched, setLaunched] = useState<{ mint: string; signature: string } | null>(null);
   const [attach, setAttach] = useState({ mint: "", signature: "" });
+  const program = useProgram();
+  const [paidJobs, setPaidJobs] = useState<{ key: string; title: string; reward: number; winner: string }[] | null>(null);
+  const [hidden, setHidden] = useState<string[]>([]);
 
   const refresh = useCallback(async () => {
     const r = await fetch("/api/admin/status", { cache: "no-store" }).then((x) => x.json());
@@ -82,6 +88,33 @@ export default function Panel() {
 
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm({ ...form, [k]: e.target.value });
   const explorer = (sig: string) => `https://explorer.solana.com/tx/${sig}${mainnet ? "" : "?cluster=devnet"}`;
+
+  const loadPaid = useCallback(async () => {
+    if (!program) return;
+    try {
+      const all = await fetchBounties(program);
+      setPaidJobs(
+        all
+          .filter((b) => statusOf(b.account.status) === "paid")
+          .map((b) => ({ key: b.publicKey.toBase58(), title: b.account.title, reward: b.account.reward.toNumber(), winner: b.account.winner?.toBase58() ?? "" }))
+      );
+      const r = await fetch("/api/hidden", { cache: "no-store" });
+      if (r.ok) setHidden((await r.json()).hidden ?? []);
+    } catch {
+      setPaidJobs([]);
+    }
+  }, [program]);
+  useEffect(() => { loadPaid(); }, [loadPaid]);
+
+  async function toggleHide(key: string, hide: boolean) {
+    setError(null);
+    try {
+      const r = await post("/api/admin/hide", { key, hidden: hide });
+      setHidden(r.hidden ?? []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  }
 
   async function logout() {
     await post("/api/admin/logout", {});
@@ -273,6 +306,24 @@ export default function Panel() {
           <button className="btn ghost" disabled={!form.name.trim() || !form.symbol.trim()}>Record</button>
         </form>
       </section>
+
+      {paidJobs && paidJobs.length > 0 && (
+        <section className="panel">
+          <h2>Paid jobs on the board</h2>
+          <p style={{ color: "var(--muted)", marginTop: 0 }}>Hide a paid job from the board, or show it again. It only affects this site. The job itself stays on the chain.</p>
+          <div className="stack">
+            {paidJobs.map((j) => {
+              const isHidden = hidden.includes(j.key);
+              return (
+                <div key={j.key} style={{ display: "flex", gap: 12, alignItems: "center", justifyContent: "space-between", opacity: isHidden ? 0.5 : 1 }}>
+                  <span><b>{j.title}</b> <span className="mono">{toUi(j.reward)} SOL{j.winner ? ` to ${short(j.winner)}` : ""}</span></span>
+                  <button type="button" className="btn ghost" onClick={() => toggleHide(j.key, !isHidden)}>{isHidden ? "Show" : "Hide"}</button>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
