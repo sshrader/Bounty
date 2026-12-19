@@ -111,3 +111,27 @@ h2.sec { font-family:"Anton", Impact, sans-serif; font-weight:400; text-transfor
 .poster .btn, .poster a.btn { margin-top:4px; }
 
 .poster .usd { font-family:"IBM Plex Mono", monospace; font-size:12px; opacity:.7; margin:-2px 0 6px; }
+
+/* admin */
+.stack { display:grid; gap:14px; }
+.panel { background:var(--bg2); border:1px solid var(--line); padding:22px; }
+.panel h2 { font-family:"Anton", Impact, sans-serif; font-weight:400; text-transform:uppercase; letter-spacing:.03em; font-size:26px; margin:0 0 14px; }
+.panel label { display:grid; gap:6px; font-family:"IBM Plex Mono", monospace; font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+.panel label small { text-transform:none; letter-spacing:0; font-family:"Inter", sans-serif; font-size:12px; }
+.panel input, .panel textarea { background:var(--bg); border:1px solid var(--line); color:var(--text); padding:11px 12px; font:inherit; font-family:"Inter", sans-serif; font-size:15px; letter-spacing:0; text-transform:none; border-radius:2px; width:100%; }
+.panel input:focus, .panel textarea:focus { outline:2px solid rgba(255,61,46,.5); outline-offset:1px; }
+.btn.red { background:var(--red); border-color:var(--red); color:#fff; }
+.btn.red:hover { background:#ff5a4d; border-color:#ff5a4d; }
+.btn.ghost { background:transparent; color:var(--text); border-color:var(--line); width:auto; padding:10px 16px; }
+.btn.ghost:hover { border-color:var(--text); background:transparent; color:var(--text); }
+.err { color:#ff8a7d; font-size:13px; margin:0; }
+.warnline { color:#f2c14e; font-size:13px; margin:0 0 12px; }
+.ok { color:#6fdc8c; font-size:14px; word-break:break-all; }
+.mono { font-family:"IBM Plex Mono", monospace; }
+.addr { word-break:break-all; font-size:13px; color:var(--muted); }
+.link { text-decoration:underline; }
+.steps { list-style:none; padding:0; margin:18px 0 0; display:grid; gap:8px; font-size:14px; }
+.steps li { border-left:3px solid var(--line); padding:4px 0 4px 12px; word-break:break-word; }
+.steps li.ok { border-color:#6fdc8c; } .steps li.err { border-color:var(--red); } .steps li.warn { border-color:#f2c14e; } .steps li.run { border-color:#7aa2ff; }
+.founder-badge { text-align:center; margin:0 auto 24px; font-family:"IBM Plex Mono", monospace; font-size:12px; color:var(--muted); }
+.founder-badge b { color:var(--text); }

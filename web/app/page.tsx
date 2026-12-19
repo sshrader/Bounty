@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import Nav from "./nav";
 import SetupBanner from "./setup-banner";
+import FounderBadge from "./founder-badge";
 import { useProgram } from "@/lib/program";
 import { fetchBounties } from "@/lib/actions";
 import { useSolPrice } from "@/lib/price";
@@ -47,6 +48,7 @@ export default function Home() {
           <div><b>{items?.length ?? "–"}</b><small>OPEN POSTERS</small></div>
         </div>
         <div className="rule" />
+        <FounderBadge />
         <SetupBanner />
         {error && <div className="note">Could not load bounties: {error}</div>}
         {items && items.length === 0 && (

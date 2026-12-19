@@ -38,6 +38,16 @@ Copy the printed program id into Railway as `NEXT_PUBLIC_PROGRAM_ID` and redeplo
 
 Railway only hosts the website. The Solana program is deployed separately with the Anchor CLI.
 
+## Admin and founder coin (/admin)
+
+`/admin` is closed unless the server has `ADMIN_TOKEN` (16+ characters, never `NEXT_PUBLIC_`). Sign in with the token; it is checked on the server, the session is an 8-hour HttpOnly cookie, and repeated wrong tries are locked out.
+
+From there you can launch the founder coin on pump.fun. The launch is signed by your own browser wallet, so no private key ever sits on the server. The page checks the transaction against what you typed before asking the wallet to sign it, and a dry run happens first. On mainnet you must type LAUNCH to confirm.
+
+Railway setup: set `ADMIN_TOKEN` and `PUBLIC_URL`, and add a Volume mounted at `/data` so the coin's name, picture and founder record survive redeploys (pump.fun fetches these from your site).
+
+Status: login, API and metadata routes are tested. The on-chain launch itself has **not** been run against a live network. Try it on devnet first.
+
 ## Before mainnet
 
 Get the program audited, and have a lawyer review any token plan. Do not promise returns to buyers of a token.
