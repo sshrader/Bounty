@@ -80,7 +80,8 @@ export default function BountyPage({ params }: { params: Promise<{ key: string }
         {!bountyKey && <div className="note">That is not a valid job address.</div>}
         {error && <div className="note" style={{ color: "#ff9a8a" }}>{error}</div>}
         {bounty && bountyKey && (
-          <div className="poster form-poster" style={{ ["--tilt" as string]: "0deg" }}>
+          <div className={`poster form-poster${status === "paid" ? " done" : ""}`} style={{ ["--tilt" as string]: "0deg" }}>
+            {status === "paid" && <div className="stamp">PAID</div>}
             <div className="wanted">{status === "paid" ? "PAID" : status === "cancelled" ? "CALLED OFF" : "GET PAID"}</div>
             <div className="tag">POSTED BY {short(bounty.creator.toBase58())}</div>
             <div className="frame"><h3>{bounty.title}</h3></div>
@@ -94,7 +95,7 @@ export default function BountyPage({ params }: { params: Promise<{ key: string }
 
             {!open && isCreator && (
               <button className="btn" disabled={busy} onClick={() => run(async () => { await closeBounty(program!, publicKey!, bountyKey!); window.location.href = "/"; })}>
-                Take down job and reclaim rent
+                Take down job and reclaim rent (removes it from the board)
               </button>
             )}
             {open && isCreator && bounty.submissionCount === 0 && (

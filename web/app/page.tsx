@@ -8,25 +8,31 @@ import FounderBadge from "./founder-badge";
 import { useProgram } from "@/lib/program";
 import { fetchBounties } from "@/lib/actions";
 import { useSolPrice } from "@/lib/price";
-import { statusOf, timeLeft, toSol, toUi, usd } from "@/lib/format";
+import { short, statusOf, timeLeft, toSol, toUi, usd } from "@/lib/format";
 import type { BountyAccount, Keyed } from "@/lib/types";
 
 export default function Home() {
   const program = useProgram();
   const price = useSolPrice();
   const [items, setItems] = useState<Keyed<BountyAccount>[] | null>(null);
+  const [paid, setPaid] = useState<Keyed<BountyAccount>[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!program) return;
     fetchBounties(program)
-      .then((all) =>
+      .then((all) => {
         setItems(
           all
             .filter((b) => statusOf(b.account.status) === "open")
             .sort((a, b) => b.account.reward.cmp(a.account.reward))
-        )
-      )
+        );
+        setPaid(
+          all
+            .filter((b) => statusOf(b.account.status) === "paid")
+            .sort((a, b) => b.account.reward.cmp(a.account.reward))
+        );
+      })
       .catch((e) => setError(String(e?.message ?? e)));
   }, [program]);
 
@@ -46,6 +52,7 @@ export default function Home() {
         <div className="stats">
           <div><b>{toUi(escrow)}</b><small>SOL IN ESCROW</small></div>
           <div><b>{items?.length ?? "–"}</b><small>OPEN JOBS</small></div>
+          <div><b>{toUi(paid.reduce((n, b) => n + b.account.reward.toNumber(), 0))}</b><small>SOL PAID OUT</small></div>
         </div>
         <div className="rule" />
         <FounderBadge />
@@ -71,6 +78,29 @@ export default function Home() {
             </article>
           ))}
         </div>
+
+        {paid.length > 0 && (
+          <>
+            <h2 className="sec">Paid jobs</h2>
+            <div className="grid">
+              {paid.map(({ publicKey, account: b }) => (
+                <article className="poster done" key={publicKey.toBase58()}>
+                  <div className="stamp">PAID</div>
+                  <div className="wanted">GET PAID</div>
+                  <div className="tag">{b.submissionCount} SUBMITTED</div>
+                  <div className="frame"><h3>{b.title}</h3></div>
+                  <div className="reward-label">PAID</div>
+                  <div className="reward">{toUi(b.reward)} SOL</div>
+                  {usd(toSol(b.reward), price) && <div className="usd">{usd(toSol(b.reward), price)}</div>}
+                  <div className="meta">{b.winner ? `Paid to ${short(b.winner.toBase58())}` : "Paid"}</div>
+                  <Link href={`/bounty/${publicKey.toBase58()}`} className="btn" style={{ display: "block", textAlign: "center" }}>
+                    View job
+                  </Link>
+                </article>
+              ))}
+            </div>
+          </>
+        )}
 
         <h2 className="sec">How it works</h2>
         <div className="how">
