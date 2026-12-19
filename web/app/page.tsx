@@ -37,46 +37,46 @@ export default function Home() {
       <Nav />
       <main>
         <section className="hero">
-          <div className="eyebrow">OPEN FOR HUNTERS</div>
-          <h1>Wanted: <span>Skilled Hunters</span></h1>
-          <p>Every reward is locked in on-chain escrow before the poster goes up. Deliver the goods, collect the gold. No ghosting, no chasing payment.</p>
-          <Link href="/new" className="btn gold">Post a bounty</Link>
+          <div className="eyebrow">OPEN FOR WORK</div>
+          <h1>Get Paid: <span>Do the Work</span></h1>
+          <p>Every payment is locked in on-chain escrow before the job goes up. Deliver the work, get paid in SOL. No ghosting, no chasing invoices.</p>
+          <Link href="/new" className="btn gold">Post a job</Link>
         </section>
 
         <div className="stats">
           <div><b>{toUi(escrow)}</b><small>SOL IN ESCROW</small></div>
-          <div><b>{items?.length ?? "–"}</b><small>OPEN POSTERS</small></div>
+          <div><b>{items?.length ?? "–"}</b><small>OPEN JOBS</small></div>
         </div>
         <div className="rule" />
         <FounderBadge />
         <SetupBanner />
         {error && <div className="note">Could not load bounties: {error}</div>}
         {items && items.length === 0 && (
-          <div className="note">No open posters yet. Be the first to post one.</div>
+          <div className="note">No open jobs yet. Be the first to post one.</div>
         )}
 
         <div className="grid">
           {(items ?? []).map(({ publicKey, account: b }) => (
             <article className="poster" key={publicKey.toBase58()}>
-              <div className="wanted">WANTED</div>
+              <div className="wanted">GET PAID</div>
               <div className="tag">{b.submissionCount} SUBMITTED</div>
               <div className="frame"><h3>{b.title}</h3></div>
-              <div className="reward-label">REWARD</div>
+              <div className="reward-label">PAYS</div>
               <div className="reward">{toUi(b.reward)} SOL</div>
               {usd(toSol(b.reward), price) && <div className="usd">{usd(toSol(b.reward), price)}</div>}
               <div className="meta">{timeLeft(b.deadline.toNumber())}</div>
               <Link href={`/bounty/${publicKey.toBase58()}`} className="btn" style={{ display: "block", textAlign: "center" }}>
-                View poster
+                View job
               </Link>
             </article>
           ))}
         </div>
 
-        <h2 className="sec">How the hunt works</h2>
+        <h2 className="sec">How it works</h2>
         <div className="how">
-          <div><b>1. Post</b><p>Name the job and the reward. The gold goes into escrow right away.</p></div>
-          <div><b>2. Hunt</b><p>Hunters submit their work before the deadline.</p></div>
-          <div><b>3. Collect</b><p>The poster picks a winner and the vault pays out instantly.</p></div>
+          <div><b>1. Post</b><p>Name the job and the pay. The SOL goes into escrow right away.</p></div>
+          <div><b>2. Work</b><p>Workers submit their work before the deadline.</p></div>
+          <div><b>3. Get paid</b><p>The poster picks a winner and the vault pays out instantly.</p></div>
         </div>
       </main>
     </>

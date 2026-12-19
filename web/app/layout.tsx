@@ -4,8 +4,8 @@ import "./globals.css";
 import Providers from "./providers";
 
 export const metadata: Metadata = {
-  title: "Bounty | Wanted: skilled hunters",
-  description: "Post a task, lock the reward in escrow, pay the hunter instantly.",
+  title: "Get Paid | Do the work, get paid in SOL",
+  description: "Post a job, lock the pay in escrow, pay whoever delivers instantly.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -77,15 +77,15 @@ export default function BountyPage({ params }: { params: Promise<{ key: string }
       <Nav />
       <main>
         <SetupBanner />
-        {!bountyKey && <div className="note">That is not a valid poster address.</div>}
+        {!bountyKey && <div className="note">That is not a valid job address.</div>}
         {error && <div className="note" style={{ color: "#ff9a8a" }}>{error}</div>}
         {bounty && bountyKey && (
           <div className="poster form-poster" style={{ ["--tilt" as string]: "0deg" }}>
-            <div className="wanted">{status === "paid" ? "CAUGHT" : status === "cancelled" ? "CALLED OFF" : "WANTED"}</div>
+            <div className="wanted">{status === "paid" ? "PAID" : status === "cancelled" ? "CALLED OFF" : "GET PAID"}</div>
             <div className="tag">POSTED BY {short(bounty.creator.toBase58())}</div>
             <div className="frame"><h3>{bounty.title}</h3></div>
             <p style={{ whiteSpace: "pre-wrap" }}>{bounty.details}</p>
-            <div className="reward-label">REWARD</div>
+            <div className="reward-label">PAYS</div>
             <div className="reward">{toUi(bounty.reward)} SOL</div>
             {usd(toSol(bounty.reward), price) && <div className="usd">{usd(toSol(bounty.reward), price)}</div>}
             <div className="meta">
@@ -94,7 +94,7 @@ export default function BountyPage({ params }: { params: Promise<{ key: string }
 
             {!open && isCreator && (
               <button className="btn" disabled={busy} onClick={() => run(async () => { await closeBounty(program!, publicKey!, bountyKey!); window.location.href = "/"; })}>
-                Take down poster and reclaim rent
+                Take down job and reclaim rent
               </button>
             )}
             {open && isCreator && bounty.submissionCount === 0 && (
@@ -129,7 +129,7 @@ export default function BountyPage({ params }: { params: Promise<{ key: string }
                 </button>
               </form>
             )}
-            {open && alreadySubmitted && <p>You have already submitted work for this poster.</p>}
+            {open && alreadySubmitted && <p>You have already submitted work for this job.</p>}
           </div>
         )}
 

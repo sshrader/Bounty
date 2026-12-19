@@ -50,11 +50,11 @@ These are baked in at build time, so redeploy after changing any of them. The ba
 Use `explorer.solana.com/?cluster=devnet` to look at each transaction.
 
 **Happy path**
-- [ ] Poster posts a bounty (0.1 SOL, closes in 10 minutes). The form shows a dollar estimate. It appears on the board and the escrow total goes up.
+- [ ] Poster posts a job (0.1 SOL, closes in 10 minutes). The form shows a dollar estimate. It appears on the board and the escrow total goes up.
 - [ ] Hunter opens the poster and submits a link. Submission count goes to 1.
 - [ ] Hunter cannot submit twice. Poster cannot submit to their own bounty.
-- [ ] Poster accepts. Hunter's SOL balance rises by exactly 0.1 and the poster shows CAUGHT.
-- [ ] Poster clicks "Take down poster" and gets the small rent deposit back.
+- [ ] Poster accepts. Hunter's SOL balance rises by exactly 0.1 and the poster shows PAID.
+- [ ] Poster clicks "Take down job" and gets the small rent deposit back.
 
 **Cancel**
 - [ ] Post a second bounty and call it off before any submission. The reward comes back and the poster shows CALLED OFF.

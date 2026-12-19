@@ -5,7 +5,7 @@ import Panel from "./panel";
 import { adminConfigured, adminProblem, isAdmin } from "@/lib/server/admin-auth";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Admin | Bounty", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Admin | Get Paid", robots: { index: false, follow: false } };
 
 export default async function AdminPage() {
   let body: React.ReactNode;

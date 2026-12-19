@@ -54,8 +54,8 @@ export default function NewBounty() {
       <main>
         <SetupBanner />
         <div className="poster form-poster" style={{ ["--tilt" as string]: "0deg" }}>
-          <div className="wanted">WANTED</div>
-          <div className="tag">POST YOUR OWN POSTER</div>
+          <div className="wanted">GET PAID</div>
+          <div className="tag">POST A JOB</div>
           <form onSubmit={onSubmit}>
             <label>The job (max 80 characters)<input name="title" required maxLength={80} /></label>
             <label>Details (max 280 characters)<textarea name="details" rows={5} required maxLength={280} /></label>
@@ -65,7 +65,7 @@ export default function NewBounty() {
             <label>Closes at<input name="deadline" type="datetime-local" required min={minDeadline()} /></label>
             {error && <p style={{ color: "var(--red)", fontSize: 13, margin: 0 }}>{error}</p>}
             <button className="btn" disabled={!publicKey || !program || busy}>
-              {busy ? "Posting…" : publicKey ? "Lock the gold and post" : "Connect wallet first"}
+              {busy ? "Posting…" : publicKey ? "Lock the pay and post" : "Connect wallet first"}
             </button>
           </form>
         </div>
