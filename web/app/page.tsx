@@ -1,5 +1,6 @@
 "use client";
 
+import { BOARD_URL, PROGRAM_ID } from "@/lib/config";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import Nav from "./nav";
@@ -43,6 +44,25 @@ export default function Home() {
       })
       .catch((e) => setError(String(e?.message ?? e)));
   }, [program]);
+
+  if (!PROGRAM_ID && BOARD_URL) {
+    return (
+      <>
+      <Nav />
+      <main>
+        <section className="hero">
+          <div className="eyebrow">DO THE WORK</div>
+          <h1>Get Paid: <span>On-Chain Jobs</span></h1>
+          <p>Post a job, lock the pay in SOL escrow, and whoever delivers gets paid instantly. The job board is in devnet testing while we build toward mainnet.</p>
+          <a href={BOARD_URL} target="_blank" rel="noopener noreferrer" className="btn gold">Open the job board (devnet test)</a>
+        </section>
+        <div className="rule" />
+        <FounderBadge />
+        <div className="note">The job board runs on Solana devnet with test SOL only. No real funds are used there.</div>
+      </main>
+      </>
+    );
+  }
 
   const escrow = (items ?? []).reduce((sum, b) => sum + b.account.reward.toNumber(), 0);
 
