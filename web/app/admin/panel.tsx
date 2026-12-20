@@ -69,6 +69,10 @@ export default function Panel() {
   const [attach, setAttach] = useState({ mint: "", signature: "" });
   const [paidJobs, setPaidJobs] = useState<{ key: string; title: string; reward: number; winner: string }[] | null>(null);
   const [hidden, setHidden] = useState<string[]>([]);
+  const [claimable, setClaimable] = useState<{ sol: number; otherTokens: number } | null>(null);
+  const [claimSteps, setClaimSteps] = useState<StepRow[]>([]);
+  const [claimBusy, setClaimBusy] = useState(false);
+  const [claimError, setClaimError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     const r = await fetch("/api/admin/status", { cache: "no-store" }).then((x) => x.json());
@@ -97,6 +101,40 @@ export default function Panel() {
     }
   }, []);
   useEffect(() => { loadPaid(); }, [loadPaid]);
+
+  const loadClaimable = useCallback(async () => {
+    if (!publicKey) return setClaimable(null);
+    try {
+      const { checkClaimable } = await import("@/lib/pump/claim");
+      setClaimable(await checkClaimable(connection, publicKey));
+    } catch {
+      setClaimable(null);
+    }
+  }, [connection, publicKey]);
+  useEffect(() => { loadClaimable(); }, [loadClaimable]);
+
+  async function claim() {
+    if (!publicKey || !signTransaction) return;
+    setClaimBusy(true);
+    setClaimError(null);
+    setClaimSteps([]);
+    const step = (label: string) => {
+      setClaimSteps((s) => [...s, { label, state: "run" }]);
+      return (state: StepRow["state"], detail?: string, href?: string) =>
+        setClaimSteps((s) => {
+          const at = s.map((r) => r.label).lastIndexOf(label);
+          return s.map((row, i) => (i === at ? { ...row, state, detail, href: state === "ok" && detail && label === "Send" ? explorer(detail) : href } : row));
+        });
+    };
+    try {
+      const { claimFees } = await import("@/lib/pump/claim");
+      await claimFees({ conn: connection, user: publicKey, signTransaction, priority: mainnet ? 300000 : 0 }, step);
+      await loadClaimable();
+    } catch (err) {
+      setClaimError(err instanceof Error ? err.message : String(err));
+    }
+    setClaimBusy(false);
+  }
 
   async function toggleHide(key: string, hide: boolean) {
     setError(null);
@@ -287,6 +325,36 @@ export default function Panel() {
             Created. Coin address <span className="mono">{launched.mint}</span>
           </p>
         )}
+      </section>
+
+      <section className="panel">
+        <h2>Creator fees</h2>
+        <p style={{ color: "var(--muted)", marginTop: 0 }}>
+          Fees from trading your coin collect in pump.fun for the wallet that launched it. Connect that wallet to see the amount and claim it. Claiming costs only network gas.
+        </p>
+        {!publicKey ? (
+          <p>Connect the wallet you launched from.</p>
+        ) : (
+          <p>
+            Waiting to claim: <b>{claimable ? `${claimable.sol.toFixed(4)} SOL` : "checking…"}</b>
+            {claimable && claimable.otherTokens > 0 ? ` (plus ${claimable.otherTokens} other token type${claimable.otherTokens > 1 ? "s" : ""})` : ""}
+          </p>
+        )}
+        <button type="button" className="btn red" disabled={!publicKey || claimBusy || mainnet === null} onClick={claim}>
+          {claimBusy ? "Claiming…" : "Claim creator fees"}
+        </button>
+        {claimSteps.length > 0 && (
+          <ol className="steps">
+            {claimSteps.map((s, i) => (
+              <li key={i} className={s.state}>
+                <b>{s.label}</b>
+                {s.detail && <span> — {s.detail.length > 60 ? s.detail.slice(0, 20) + "…" : s.detail}</span>}
+                {s.href && <> <a className="link" href={s.href} target="_blank" rel="noopener noreferrer">view</a></>}
+              </li>
+            ))}
+          </ol>
+        )}
+        {claimError && <div className="note">{claimError}</div>}
       </section>
 
       <section className="panel">

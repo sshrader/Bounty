@@ -223,7 +223,7 @@ async function phase<T>(step: Step, label: string, fn: (done: ReturnType<Step>) 
   }
 }
 
-async function sendAndPoll(conn: Connection, raw: Uint8Array, lastValidBlockHeight: number): Promise<string> {
+export async function sendAndPoll(conn: Connection, raw: Uint8Array, lastValidBlockHeight: number): Promise<string> {
   const sig = await conn.sendRawTransaction(raw, { skipPreflight: false, preflightCommitment: "processed" });
   for (let i = 0; i < 80; i++) {
     let st: any = null;
