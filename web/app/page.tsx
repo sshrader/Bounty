@@ -52,7 +52,7 @@ export default function Home() {
       <main>
         <section className="hero">
           <div className="eyebrow">DO THE WORK</div>
-          <h1>Get Paid: <span>On-Chain Jobs</span></h1>
+          <h1>Paid: <span>On-Chain Jobs</span></h1>
           <p>Post a job, lock the pay in SOL escrow, and whoever delivers gets paid instantly. The job board is in devnet testing while we build toward mainnet.</p>
           <a href={BOARD_URL} target="_blank" rel="noopener noreferrer" className="btn gold">Open the job board (devnet test)</a>
         </section>
@@ -72,7 +72,7 @@ export default function Home() {
       <main>
         <section className="hero">
           <div className="eyebrow">OPEN FOR WORK</div>
-          <h1>Get Paid: <span>Do the Work</span></h1>
+          <h1>Paid: <span>Do the Work</span></h1>
           <p>Every payment is locked in on-chain escrow before the job goes up. Deliver the work, get paid in SOL. No ghosting, no chasing invoices.</p>
           <Link href="/new" className="btn gold">Post a job</Link>
         </section>
@@ -93,7 +93,7 @@ export default function Home() {
         <div className="grid">
           {(items ?? []).map(({ publicKey, account: b }) => (
             <article className="poster" key={publicKey.toBase58()}>
-              <div className="wanted">GET PAID</div>
+              <div className="wanted">OPEN JOB</div>
               <div className="tag">{b.submissionCount} SUBMITTED</div>
               <div className="frame"><h3>{b.title}</h3></div>
               <div className="reward-label">PAYS</div>
@@ -114,7 +114,7 @@ export default function Home() {
               {paid.map((p) => (
                 <article className="poster done" key={p.key}>
                   <div className="stamp">PAID</div>
-                  <div className="wanted">GET PAID</div>
+                  <div className="wanted">COMPLETE</div>
                   <div className="tag">{p.submissions} SUBMITTED</div>
                   <div className="frame"><h3>{p.title}</h3></div>
                   <div className="reward-label">PAID</div>

@@ -5,7 +5,7 @@ import { BOARD_URL, PROGRAM_ID } from "@/lib/config";
 export default function Nav() {
   return (
     <header>
-      <Link href="/" className="logo">Get Paid</Link>
+      <Link href="/" className="logo">Paid</Link>
       <nav>
         {!PROGRAM_ID && BOARD_URL ? (
           <a href={BOARD_URL} target="_blank" rel="noopener noreferrer">Job board (devnet test)</a>

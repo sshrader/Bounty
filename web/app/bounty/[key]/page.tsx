@@ -82,7 +82,7 @@ export default function BountyPage({ params }: { params: Promise<{ key: string }
         {bounty && bountyKey && (
           <div className={`poster form-poster${status === "paid" ? " done" : ""}`} style={{ ["--tilt" as string]: "0deg" }}>
             {status === "paid" && <div className="stamp">PAID</div>}
-            <div className="wanted">{status === "paid" ? "PAID" : status === "cancelled" ? "CALLED OFF" : "GET PAID"}</div>
+            <div className="wanted">{status === "paid" ? "COMPLETE" : status === "cancelled" ? "CALLED OFF" : "OPEN JOB"}</div>
             <div className="tag">POSTED BY {short(bounty.creator.toBase58())}</div>
             <div className="frame"><h3>{bounty.title}</h3></div>
             <p style={{ whiteSpace: "pre-wrap" }}>{bounty.details}</p>

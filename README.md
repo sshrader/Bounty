@@ -1,4 +1,4 @@
-# Get Paid
+# Paid
 
 On-chain job and bounty board for Solana. A poster locks the reward in a program-owned escrow vault, hunters submit work, and the poster accepts one submission to pay it out instantly.
 

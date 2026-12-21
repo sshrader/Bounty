@@ -4,7 +4,7 @@ import "./globals.css";
 import Providers from "./providers";
 
 export const metadata: Metadata = {
-  title: "Get Paid | Do the work, get paid in SOL",
+  title: "Paid | Do the work, get paid in SOL",
   description: "Post a job, lock the pay in escrow, pay whoever delivers instantly.",
 };
 
